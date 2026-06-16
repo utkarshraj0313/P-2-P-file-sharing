@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P File Sharing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #050816;
+    --card: rgba(12, 18, 40, 0.72);
+    --border: rgba(0, 255, 255, 0.2);
+    --cyan: #00f7ff;
+    --purple: #8b5cf6;
+    --pink: #ff00ff;
+    --green: #00ff9d;
+    --text: #d9faff;
+  }
+
+  body {
+    font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(0,255,255,0.15), transparent 25%),
+      radial-gradient(circle at bottom right, rgba(140,0,255,0.2), transparent 30%),
+      linear-gradient(135deg, #020617, #050816, #0f172a);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  /* animated grid */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,255,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: -1;
+    animation: gridMove 12s linear infinite;
+  }
+
+  @keyframes gridMove {
+    from {
+      transform: translateY(0px);
+    }
+    to {
+      transform: translateY(40px);
+    }
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 4rem;
+    margin-bottom: 35px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 6px;
+    text-shadow:
+      0 0 10px var(--cyan),
+      0 0 25px var(--cyan),
+      0 0 60px rgba(0,247,255,0.5);
+  }
+
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    border-radius: 24px;
+    padding: 30px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    box-shadow:
+      0 0 20px rgba(0,255,255,0.08),
+      inset 0 0 20px rgba(255,255,255,0.03);
+  }
+
+  /* glowing border */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: 24px;
+    background: linear-gradient(
+      135deg,
+      rgba(0,255,255,0.8),
+      rgba(140,92,246,0.7),
+      rgba(255,0,255,0.7)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
+
+  h2 {
+    color: var(--cyan);
+    margin-bottom: 18px;
+    letter-spacing: 2px;
+  }
+
+  .my-id {
+    background: rgba(0,255,255,0.08);
+    border: 1px solid rgba(0,255,255,0.25);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    margin-bottom: 25px;
+    box-shadow: 0 0 15px rgba(0,255,255,0.08);
+  }
+
+  #myId {
+    color: var(--green);
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,255,255,0.2);
+    border-radius: 14px;
+    color: white;
+    outline: none;
+    transition: 0.3s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(0,247,255,0.3);
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .file-btn,
+  button,
+  .send-btn,
+  .download-btn {
+    position: relative;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: white;
+    background: linear-gradient(
+      135deg,
+      rgba(0,247,255,0.25),
+      rgba(139,92,246,0.25)
+    );
+    border: 1px solid rgba(0,255,255,0.35);
+    backdrop-filter: blur(10px);
+    transition: 0.3s ease;
+    overflow: hidden;
+  }
+
+  .file-btn:hover,
+  button:hover,
+  .send-btn:hover,
+  .download-btn:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow:
+      0 0 15px rgba(0,247,255,0.4),
+      0 0 40px rgba(139,92,246,0.3);
+  }
+
+  button::before,
+  .file-btn::before,
+  .send-btn::before,
+  .download-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255,255,255,0.3),
+      transparent
+    );
+    transition: 0.6s;
+  }
+
+  button:hover::before,
+  .file-btn:hover::before,
+  .send-btn:hover::before,
+  .download-btn:hover::before {
+    left: 120%;
+  }
+
+  .peer-item,
+  .received-file {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(0,255,255,0.12);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.3s;
+  }
+
+  .peer-item:hover,
+  .received-file:hover {
+    transform: translateX(6px);
+    box-shadow: 0 0 20px rgba(0,247,255,0.15);
+  }
+
+  .peer-id {
+    color: var(--cyan);
+    font-family: monospace;
+    font-size: 1rem;
+    letter-spacing: 2px;
+  }
+
+  .connection-status {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  .connection-status.connected {
+    background: #00ff9d;
+    color: #00ff9d;
+  }
+
+  .connection-status.connecting {
+    background: #ffd000;
+    color: #ffd000;
+  }
+
+  .connection-status.disconnected {
+    background: #ff3b3b;
+    color: #ff3b3b;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 18px;
+    margin-top: 18px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,255,255,0.15);
+    display: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 20px;
+    background: linear-gradient(
+      90deg,
+      #00f7ff,
+      #8b5cf6,
+      #ff00ff
+    );
+    box-shadow:
+      0 0 20px rgba(0,247,255,0.7);
+    transition: width 0.25s;
+  }
+
+  .status {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .status.info {
+    background: rgba(0,247,255,0.08);
+    border: 1px solid rgba(0,247,255,0.25);
+    color: var(--cyan);
+  }
+
+  .status.success {
+    background: rgba(0,255,157,0.08);
+    border: 1px solid rgba(0,255,157,0.25);
+    color: var(--green);
+  }
+
+  .status.error {
+    background: rgba(255,0,80,0.08);
+    border: 1px solid rgba(255,0,80,0.25);
+    color: #ff4d6d;
+  }
+
+  .selected-file {
+    margin-top: 12px;
+    color: #9aefff;
+    opacity: 0.9;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(var(--cyan), var(--purple));
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #050816;
+  }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>P2P File Sharing</h1>
+
+    <div class="card upload-section">
+      <h2>Share a File</h2>
+      <div class="my-id">
+        <strong>Your ID:</strong> <span id="myId">Connecting...</span>
+        <button onclick="copyMyId()" style="margin-left: 10px; padding: 5px 15px; border: none; background: #667eea; color: white; border-radius: 5px; cursor: pointer;">Copy ID</button>
+      </div>
+      <div class="file-input-wrapper">
+        <label for="fileInput" class="file-btn">Choose File</label>
+        <input type="file" id="fileInput">
+      </div>
+      <div class="selected-file" id="selectedFile"></div>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="status" id="status" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Connect to Peer</h2>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="text" id="peerIdInput" placeholder="Enter Peer ID or short ID"
+          style="flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px;">
+        <button onclick="connectToPeer()"
+          style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 14px; white-space: nowrap;">Connect</button>
+      </div>
+      <div id="connectStatus" style="margin-top: 10px; font-size: 14px; display: none;"></div>
+    </div>
+
+    <div class="card peers-section">
+      <h2>Connected Peers (<span id="peerCount">0</span>)</h2>
+      <ul class="peer-list" id="peerList">
+        <li style="text-align: center; color: #999;">No peers connected yet</li>
+      </ul>
+    </div>
+
+    <div class="card received-files" id="receivedSection" style="display:none;">
+      <h2>Received Files</h2>
+      <div id="receivedList"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let myId = '';
+    let selectedFile = null;
+    const peerConnections = new Map();
+    const dataChannels = new Map();
+    const receivedFiles = [];
+    const pendingConnections = new Set();
+
+    const config = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    };
+
+    // Socket events
+    socket.on('connect', () => {
+      myId = socket.id;
+      document.getElementById('myId').textContent = myId.substring(0, 8);
+      console.log('Connected with ID:', myId);
+    });
+
+    socket.on('peers', (peers) => {
+      console.log('Existing peers:', peers);
+      // Don't auto-connect, just log
+    });
+
+    socket.on('peer-joined', (peerId) => {
+      console.log('Peer joined:', peerId);
+      // Don't auto-connect, just log
+    });
+
+    socket.on('peer-left', (peerId) => {
+      console.log('Peer left:', peerId);
+      removePeer(peerId);
+    });
+
+    socket.on('offer', async (data) => {
+      console.log('Received offer from:', data.from);
+      try {
+        const pc = createPeerConnection(data.from, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('answer', { to: data.from, answer: answer });
+        addPeerToList(data.from);
+      } catch (error) {
+        console.error('Error handling offer:', error);
+        showStatus('Failed to accept connection', 'error');
+      }
+    });
+
+    socket.on('answer', async (data) => {
+      console.log('Received answer from:', data.from);
+      try {
+        const pc = peerConnections.get(data.from);
+        if (pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        }
+      } catch (error) {
+        console.error('Error handling answer:', error);
+      }
+    });
+
+    socket.on('ice-candidate', async (data) => {
+      try {
+        const pc = peerConnections.get(data.from);
+        if (pc && data.candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        }
+      } catch (error) {
+        console.error('Error adding ICE candidate:', error);
+      }
+    });
+
+    socket.on('peer-found', (peerId) => {
+      console.log('Peer found:', peerId);
+      initiateConnection(peerId);
+    });
+
+    socket.on('peer-not-found', (peerId) => {
+      showStatus('Peer not found or offline', 'error');
+      pendingConnections.delete(peerId);
+    });
+
+    // File handling
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      selectedFile = e.target.files[0];
+      if (selectedFile) {
+        document.getElementById('selectedFile').textContent =
+          `Selected: ${selectedFile.name} (${formatBytes(selectedFile.size)})`;
+      }
+    });
+
+    function createPeerConnection(peerId, isInitiator) {
+      if (peerConnections.has(peerId)) {
+        return peerConnections.get(peerId);
+      }
+
+      console.log('Creating peer connection with:', peerId, 'initiator:', isInitiator);
+      const pc = new RTCPeerConnection(config);
+      peerConnections.set(peerId, pc);
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          socket.emit('ice-candidate', { to: peerId, candidate: e.candidate });
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        console.log('ICE state with', peerId, ':', pc.iceConnectionState);
+        updatePeerConnectionStatus(peerId, pc.iceConnectionState);
+        
+        if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+          setTimeout(() => {
+            if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+              removePeer(peerId);
+            }
+          }, 5000);
+        }
+      };
+
+      if (isInitiator) {
+        const dc = pc.createDataChannel('fileTransfer', { ordered: true });
+        setupDataChannel(dc, peerId);
+        dataChannels.set(peerId, dc);
+      } else {
+        pc.ondatachannel = (e) => {
+          console.log('Data channel received from:', peerId);
+          setupDataChannel(e.channel, peerId);
+          dataChannels.set(peerId, e.channel);
+        };
+      }
+
+      return pc;
+    }
+
+    function setupDataChannel(dc, peerId) {
+      let receivedBuffer = [];
+      let receivedSize = 0;
+      let fileMetadata = null;
+
+      dc.onopen = () => {
+        console.log('Data channel opened with:', peerId);
+        updatePeerStatus(peerId, 'Ready');
+        pendingConnections.delete(peerId);
+      };
+
+      dc.onclose = () => {
+        console.log('Data channel closed with:', peerId);
+      };
+
+      dc.onerror = (error) => {
+        console.error('Data channel error with', peerId, ':', error);
+      };
+
+      dc.onmessage = (e) => {
+        if (typeof e.data === 'string') {
+          fileMetadata = JSON.parse(e.data);
+          console.log('Receiving file:', fileMetadata.name);
+          showStatus(`Receiving: ${fileMetadata.name}`, 'info');
+        } else {
+          receivedBuffer.push(e.data);
+          receivedSize += e.data.byteLength;
+
+          if (fileMetadata && receivedSize >= fileMetadata.size) {
+            const blob = new Blob(receivedBuffer);
+            receivedFiles.push({ name: fileMetadata.name, blob: blob });
+            displayReceivedFile(fileMetadata.name, blob);
+            receivedBuffer = [];
+            receivedSize = 0;
+            fileMetadata = null;
+          }
+        }
+      };
+    }
+
+    async function initiateConnection(peerId) {
+      if (peerConnections.has(peerId) || pendingConnections.has(peerId)) {
+        console.log('Already connected or connecting to:', peerId);
+        return;
+      }
+
+      pendingConnections.add(peerId);
+      addPeerToList(peerId);
+      
+      try {
+        const pc = createPeerConnection(peerId, true);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('offer', { to: peerId, offer: pc.localDescription });
+        console.log('Sent offer to:', peerId);
+      } catch (error) {
+        console.error('Error creating offer:', error);
+        showStatus('Failed to connect', 'error');
+        removePeer(peerId);
+      }
+    }
+
+    function connectToPeer() {
+      const input = document.getElementById('peerIdInput');
+      let peerId = input.value.trim();
+      const connectStatus = document.getElementById('connectStatus');
+
+      if (!peerId) {
+        connectStatus.textContent = 'Please enter a peer ID';
+        connectStatus.style.color = '#dc3545';
+        connectStatus.style.display = 'block';
+        return;
+      }
+
+      // Check if it's own ID
+      if (peerId === myId || peerId === myId.substring(0, 8)) {
+        connectStatus.textContent = 'Cannot connect to yourself';
+        connectStatus.style.color = '#dc3545';
+        connectStatus.style.display = 'block';
+        return;
+      }
+
+      // If short ID provided, we need to ask server to find it
+      // For now, use it directly
+      socket.emit('connect-to-peer', peerId);
+      
+      input.value = '';
+      connectStatus.textContent = `Connecting to ${peerId.substring(0, 8)}...`;
+      connectStatus.style.color = '#28a745';
+      connectStatus.style.display = 'block';
+
+      setTimeout(() => {
+        connectStatus.style.display = 'none';
+      }, 3000);
+    }
+
+    document.getElementById('peerIdInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        connectToPeer();
+      }
+    });
+
+    function addPeerToList(peerId) {
+      if (document.getElementById(`peer-${peerId}`)) {
+        return;
+      }
+
+      const peerList = document.getElementById('peerList');
+      if (peerList.children[0]?.textContent.includes('No peers')) {
+        peerList.innerHTML = '';
+      }
+
+      const li = document.createElement('li');
+      li.className = 'peer-item';
+      li.id = `peer-${peerId}`;
+      li.innerHTML = `
+        <div>
+          <span class="connection-status connecting" id="conn-status-${peerId}"></span>
+          <span class="peer-id">${peerId.substring(0, 8)}</span>
+          <span id="status-${peerId}" style="margin-left: 10px; font-size: 12px; color: #999;">Connecting...</span>
+        </div>
+        <button class="send-btn" id="send-${peerId}" onclick="sendFile('${peerId}')" disabled>Send File</button>
+      `;
+      peerList.appendChild(li);
+      updatePeerCount();
+    }
+
+    function removePeer(peerId) {
+      const peerElement = document.getElementById(`peer-${peerId}`);
+      if (peerElement) {
+        peerElement.remove();
+      }
+
+      const pc = peerConnections.get(peerId);
+      if (pc) {
+        pc.close();
+        peerConnections.delete(peerId);
+      }
+
+      const dc = dataChannels.get(peerId);
+      if (dc) {
+        dc.close();
+        dataChannels.delete(peerId);
+      }
+
+      pendingConnections.delete(peerId);
+
+      const peerList = document.getElementById('peerList');
+      if (peerList.children.length === 0) {
+        peerList.innerHTML = '<li style="text-align: center; color: #999;">No peers connected yet</li>';
+      }
+      updatePeerCount();
+    }
+
+    function updatePeerStatus(peerId, status) {
+      const statusEl = document.getElementById(`status-${peerId}`);
+      const btnEl = document.getElementById(`send-${peerId}`);
+      const connStatus = document.getElementById(`conn-status-${peerId}`);
+      
+      if (statusEl) {
+        statusEl.textContent = status;
+        if (status === 'Ready') {
+          statusEl.style.color = '#28a745';
+          if (btnEl) btnEl.disabled = false;
+          if (connStatus) {
+            connStatus.className = 'connection-status connected';
+          }
+        }
+      }
+    }
+
+    function updatePeerConnectionStatus(peerId, state) {
+      const connStatus = document.getElementById(`conn-status-${peerId}`);
+      if (connStatus) {
+        if (state === 'connected') {
+          connStatus.className = 'connection-status connected';
+        } else if (state === 'connecting' || state === 'checking') {
+          connStatus.className = 'connection-status connecting';
+        } else {
+          connStatus.className = 'connection-status disconnected';
+        }
+      }
+    }
+
+    function updatePeerCount() {
+      const count = document.getElementById('peerList').children.length;
+      const countEl = document.getElementById('peerCount');
+      if (countEl) {
+        const actualCount = count === 1 && document.getElementById('peerList').children[0]?.textContent.includes('No peers') ? 0 : count;
+        countEl.textContent = actualCount;
+      }
+    }
+
+    async function sendFile(peerId) {
+      if (!selectedFile) {
+        showStatus('Please select a file first', 'error');
+        return;
+      }
+
+      const dc = dataChannels.get(peerId);
+      if (!dc || dc.readyState !== 'open') {
+        showStatus('Connection not ready', 'error');
+        return;
+      }
+
+      const metadata = {
+        name: selectedFile.name,
+        size: selectedFile.size,
+        type: selectedFile.type
+      };
+
+      dc.send(JSON.stringify(metadata));
+
+      const chunkSize = 16384;
+      let offset = 0;
+
+      const progressBar = document.getElementById('progressBar');
+      const progressFill = document.getElementById('progressFill');
+      progressBar.style.display = 'block';
+
+      const sendChunk = () => {
+        const slice = selectedFile.slice(offset, offset + chunkSize);
+        const reader = new FileReader();
+        
+        reader.onload = (e) => {
+          if (dc.readyState === 'open') {
+            dc.send(e.target.result);
+            offset += e.target.result.byteLength;
+            const progress = (offset / selectedFile.size) * 100;
+            progressFill.style.width = progress + '%';
+
+            if (offset < selectedFile.size) {
+              sendChunk();
+            } else {
+              showStatus(`File sent successfully to ${peerId.substring(0, 8)}`, 'success');
+              setTimeout(() => {
+                progressBar.style.display = 'none';
+                progressFill.style.width = '0%';
+              }, 2000);
+            }
+          }
+        };
+        
+        reader.readAsArrayBuffer(slice);
+      };
+
+      sendChunk();
+    }
+
+    function displayReceivedFile(name, blob) {
+      const section = document.getElementById('receivedSection');
+      const list = document.getElementById('receivedList');
+      section.style.display = 'block';
+
+      const div = document.createElement('div');
+      div.className = 'received-file';
+      div.innerHTML = `
+        <div>
+          <strong>${name}</strong><br>
+          <small>${formatBytes(blob.size)}</small>
+        </div>
+        <a class="download-btn" href="${URL.createObjectURL(blob)}" download="${name}">Download</a>
+      `;
+      list.appendChild(div);
+
+      showStatus(`Received file: ${name}`, 'success');
+    }
+
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = `status ${type}`;
+      status.style.display = 'block';
+      setTimeout(() => {
+        status.style.display = 'none';
+      }, 5000);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    function copyMyId() {
+      navigator.clipboard.writeText(myId).then(() => {
+        showStatus('ID copied to clipboard!', 'success');
+      });
+    }
+  </script>
+</body>
+</html>
